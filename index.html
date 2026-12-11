@@ -1,20 +1,345 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>My Parlay Website</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Parlay</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday tool, sports night
+   IDEA a sportsbook odds board plus the printed bet ticket that comes out of the machine
+   PICTURE the ticket: legs, book, big parlay odds, fair win chance and edge, updating live
+   COLOUR night turf #0b1310, chalk ink, lime #c8f53c for positive edge, coral #ff7a66 for negative, ticket paper #f3efe3
+   TYPE Barlow Condensed display + Barlow text, IBM Plex Mono on the ticket
+   LAYOUT laptop: title and controls on top, board left, sticky ticket right; phone: title, controls, board, ticket, slim sticky slip bar */
+:root{color-scheme:dark;--bg:#0b1310;--panel:#121d19;--panel2:#18261f;--line:#24352d;--ink:#eef4ef;--mute:#98aba1;--lime:#c8f53c;--coral:#ff7a66;--paper:#f3efe3;--pink:#151515}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{padding-block:28px 18px;border-bottom:1px solid var(--line)}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+h1{font:700 clamp(40px,6vw,56px)/1 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:0}
+h1 b{color:var(--lime);font-weight:700}
+.sub{color:var(--mute);margin:6px 0 0;max-width:60ch}
+.pill{font-size:14px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);color:var(--mute);white-space:nowrap}
+.pill.live{border-color:var(--lime);color:var(--lime)}
+.controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin-top:20px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+select,input{font:16px Barlow,sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-height:44px}
+input[type=password]{width:min(260px,70vw)}
+button{font:600 15px Barlow,sans-serif;cursor:pointer;border-radius:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.primary{background:var(--lime);color:#10180c;border-color:var(--lime)}
+.primary:hover{filter:brightness(1.08)}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
+.chk input{min-height:0;width:18px;height:18px;accent-color:var(--lime)}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.note.err{color:var(--coral)}
+main{display:grid;gap:24px;padding-block:24px 96px}
+@media(min-width:900px){main{grid-template-columns:minmax(0,1fr) 360px;align-items:start}.slipcol{position:sticky;top:16px}}
+.board{display:grid;gap:14px}
+.game{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.gh{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);margin-bottom:6px}
+.gh .live{color:var(--coral)}
+.grid{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center}
+.colh{font-size:13px;color:var(--mute);text-align:center}
+.team{font:600 17px/1.2 "Barlow Condensed",sans-serif;letter-spacing:.01em;overflow-wrap:anywhere}
+.cell{display:grid;gap:1px;justify-items:center;padding:6px 4px;min-height:58px;background:var(--panel2);text-align:center;font-variant-numeric:tabular-nums}
+.cell .pt{font-size:13px;color:var(--mute);white-space:nowrap}
+.cell .pr{font-weight:600;font-size:16px;white-space:nowrap}
+.cell .ed{font-size:13px;color:var(--mute);white-space:nowrap}
+.cell.pos{border-color:color-mix(in srgb,var(--lime) 55%,var(--line))}
+.cell.pos .ed{color:var(--lime)}
+.cell.sel{background:var(--lime);border-color:var(--lime);color:#10180c}
+.cell.sel .pt,.cell.sel .ed{color:#10180c}
+.cell.na{opacity:.35;pointer-events:none}
+.dim .cell:not(.pos):not(.sel){opacity:.4}
+.props{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;display:grid;gap:10px}
+.pbtn{width:100%;background:transparent;color:var(--lime)}
+.pgrid{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(2,minmax(0,1fr));gap:6px;align-items:center}
+.pname{font-weight:600;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.pname small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+.perr{color:var(--mute);font-size:14px;margin:0}
+.empty{padding:40px 20px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:12px}
+.ticket{background:var(--paper);color:var(--pink);font:14px/1.45 "IBM Plex Mono",ui-monospace,monospace;padding:22px 18px;position:relative;
+ -webkit-mask:radial-gradient(circle 6px at 50% 0,#0000 98%,#000) 0 0/16px 51% repeat-x,radial-gradient(circle 6px at 50% 100%,#0000 98%,#000) 0 100%/16px 51% repeat-x;
+ mask:radial-gradient(circle 6px at 50% 0,#0000 98%,#000) 0 0/16px 51% repeat-x,radial-gradient(circle 6px at 50% 100%,#0000 98%,#000) 0 100%/16px 51% repeat-x}
+.ticket h2{font:700 26px/1 "Barlow Condensed",sans-serif;margin:0;letter-spacing:.02em}
+.tk-row{display:flex;justify-content:space-between;gap:10px}
+.rule{border:0;border-top:1px dashed #00000055;margin:12px 0}
+.leg{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 10px;align-items:start;padding:8px 0;border-bottom:1px dotted #00000033}
+.leg b{font-weight:600}
+.leg small{grid-column:1/-1;color:#555;font-size:13px}
+.leg .x{min-height:28px;padding:0 8px;background:transparent;border:1px solid #0003;color:var(--pink);font:600 14px "IBM Plex Mono",monospace}
+.leg .miss{color:#b3261e}
+.big{font:700 clamp(48px,7vw,64px)/1 "Barlow Condensed",sans-serif;letter-spacing:-.01em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px;margin-top:10px}
+.stats div{display:grid}
+.stats span{font-size:12px;color:#555;font-family:Barlow,sans-serif}
+.stats strong{font-size:17px;font-variant-numeric:tabular-nums}
+.good{color:#1f7a1f}.bad{color:#b3261e}
+.ticket select,.ticket input{background:#fff;color:var(--pink);border-color:#0003;font-family:"IBM Plex Mono",monospace;font-size:16px}
+.ticket label.f{color:#444}
+.tk-ctl{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:10px;margin-top:12px}
+.auto{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:14px}
+.auto button{background:var(--pink);color:var(--paper);border-color:var(--pink)}
+.auto .ghost{background:transparent;color:var(--pink);border-color:#0004}
+.fine{font:12px/1.45 Barlow,sans-serif;color:#555;margin:12px 0 0}
+.bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--lime);color:#10180c;font-weight:600;padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.bar button{background:#10180c;color:var(--lime);border-color:#10180c}
+@media(min-width:900px){.bar{display:none}}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr) repeat(3,minmax(0,1fr));gap:4px}.team{font-size:15px}.cell .pr{font-size:15px}.game{padding:10px}}
+</style>
 </head>
 <body>
-  <div style="margin: 20px;">
-    <button id="autoModeBtn" style="padding: 10px; margin-right: 10px;">Auto-Generate Parlays</button>
-    <button id="manualModeBtn" style="padding: 10px;">Manual Mode</button>
-  </div>
 
-  <div id="parlayOutput" style="margin-top: 20px;">
-    <h3>Loading Player Props...</h3>
-  </div>
+<header class="band"><div class="wrap">
+ <div class="top">
+  <div><h1>My <b>Parlay</b></h1>
+  <p class="sub">Compares every sportsbook's line, strips out the vig to get fair odds, and highlights prices that beat the market, including player props. Tap a price to add it to your slip.</p></div>
+  <span class="pill" id="src">Sample odds</span>
+ </div>
+ <form class="controls" id="liveForm">
+  <label class="f">Sport<select id="sport">
+   <option value="americanfootball_nfl">NFL</option><option value="americanfootball_ncaaf">College football</option>
+   <option value="basketball_nba">NBA</option><option value="basketball_ncaab">College basketball</option>
+   <option value="icehockey_nhl">NHL</option><option value="baseball_mlb">MLB</option>
+   <option value="mma_mixed_martial_arts">UFC / MMA</option><option value="boxing_boxing">Boxing</option></select></label>
+  <label class="f">Games<select id="day"><option value="today">Today</option><option value="tomorrow">Tomorrow</option><option value="week">Next 7 days</option><option value="all" selected>All</option></select></label>
+  <label class="chk"><input type="checkbox" id="onlyEV"> Only games with an edge</label>
+  <label class="f">The Odds API key<input type="password" id="key" autocomplete="off" placeholder="Paste your new key"></label>
+  <button class="primary" type="submit">Load live odds</button>
+ </form>
+ <p class="note" id="msg">Showing a sample NFL slate with made-up prices so you can try it. Add your Odds API key to load real lines (3 credits per load, plus about 4 per game for player props).</p>
+</div></header>
 
-  <script src="script.js"></script> <!-- Replace with exact filename you used -->
+<div class="band"><main class="wrap">
+ <section class="board" id="board" aria-label="Odds board"></section>
+ <aside class="slipcol" id="slipcol">
+  <div class="ticket" id="ticket"></div>
+ </aside>
+</main></div>
+<div class="bar" id="bar"><span id="barTxt">Slip empty</span><button type="button" id="barBtn">View slip</button></div>
+
+<script>
+{
+const BOOKS={draftkings:'DraftKings',fanduel:'FanDuel',betmgm:'BetMGM',williamhill_us:'Caesars',espnbet:'ESPN BET',bovada:'Bovada',betrivers:'BetRivers',betonlineag:'BetOnline',mybookieag:'MyBookie',lowvig:'LowVig',fanatics:'Fanatics',ballybet:'Bally Bet',betus:'BetUS'};
+const MK=['spreads','totals','h2h'];
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dec=a=>a>0?1+a/100:1+100/-a;
+const am=d=>d>=2?Math.round((d-1)*100):Math.round(-100/(d-1));
+const fa=a=>(a>0?'+':'')+a;
+const pct=x=>(x>0?'+':'')+(x*100).toFixed(1)+'%';
+const bookName=(k,ev)=>BOOKS[k]||(ev?.bookmakers||[]).find(b=>b.key===k)?.title||k;
+const PROPS={americanfootball_nfl:['player_pass_yds','player_rush_yds','player_reception_yds','player_receptions'],basketball_nba:['player_points','player_rebounds','player_assists','player_threes'],icehockey_nhl:['player_points','player_shots_on_goal'],baseball_mlb:['batter_hits','batter_total_bases','pitcher_strikeouts']};
+PROPS.americanfootball_ncaaf=PROPS.americanfootball_nfl;PROPS.basketball_ncaab=PROPS.basketball_nba;
+const PL={player_pass_yds:'Pass yds',player_rush_yds:'Rush yds',player_reception_yds:'Rec yds',player_receptions:'Receptions',player_points:'Points',player_rebounds:'Rebounds',player_assists:'Assists',player_threes:'3-pointers',player_shots_on_goal:'Shots on goal',batter_hits:'Hits',batter_total_bases:'Total bases',pitcher_strikeouts:'Strikeouts'};
+const isProp=m=>!MK.includes(m);
+const st={sport:'americanfootball_nfl',key:'',events:[],live:false,legs:[],book:'auto',stake:10,day:'all',onlyEV:false};
+try{st.stake=+localStorage.getItem('mp_stake')||10;$('#key').value=localStorage.getItem('mp_key')||''}catch(e){}
+
+function sample(){
+ let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
+ const G=[['Kansas City Chiefs','Denver Broncos',-3.5,44.5],['Philadelphia Eagles','Dallas Cowboys',-6.5,47.5],['Detroit Lions','Green Bay Packers',-2.5,49.5],['Buffalo Bills','Miami Dolphins',-7,46],['San Francisco 49ers','Seattle Seahawks',-4,43.5],['Baltimore Ravens','Pittsburgh Steelers',-5.5,41.5]];
+ const keys=['draftkings','fanduel','betmgm','williamhill_us','espnbet','bovada'];
+ const px=(p,soft)=>{let q=p+0.022+(r()-.5)*0.02-(soft?0.032:0);let a=am(1/q);return Math.round(a/5)*5||(a>0?100:-100)};
+ return G.map(([home,away,sp,tot],i)=>{
+  const t=new Date();if(i<3){t.setHours(t.getHours()+2+i*3,i?25:0,0,0)}else{t.setDate(t.getDate()+1);t.setHours([12,15,19][i-3],[0,25,20][i-3],0,0)}
+  const ph=1/(1+Math.exp(sp*0.16));const soft=Math.floor(r()*keys.length),softM=Math.floor(r()*3),softSide=r()<.5;
+  return{id:'s'+i,home_team:home,away_team:away,commence_time:t.toISOString(),bookmakers:keys.map((k,bi)=>{
+   const sf=(m,side)=>(bi===soft&&softM===m&&softSide===side)||r()<.1;const alt=r()<.12?.5:0;
+   return{key:k,title:BOOKS[k],markets:[
+    {key:'spreads',outcomes:[{name:home,point:sp+alt,price:px(.5,sf(0,true))},{name:away,point:-sp-alt,price:px(.5,sf(0,false))}]},
+    {key:'totals',outcomes:[{name:'Over',point:tot,price:px(.5,sf(1,true))},{name:'Under',point:tot,price:px(.5,sf(1,false))}]},
+    {key:'h2h',outcomes:[{name:home,price:px(ph,sf(2,true))},{name:away,price:px(1-ph,sf(2,false))}]}]}})}
+ });
+}
+
+function sampleProps(ev){
+ let s=[...ev.id].reduce((a,c)=>a+c.charCodeAt(0),0)*97+11;const r=()=>(s=s*16807%2147483647)/2147483647;
+ const nick=t=>t.split(' ').pop();
+ const P=[['QB','player_pass_yds',245],['RB','player_rush_yds',68],['WR1','player_reception_yds',72],['WR1','player_receptions',5.5]];
+ const pl=[ev.away_team,ev.home_team].flatMap(t=>P.map(([pos,m,base])=>({d:nick(t)+' '+pos,m,pt:m==='player_receptions'?base:Math.round(base*(.8+r()*.4))+.5})));
+ const px=soft=>{const q=.522+(r()-.5)*.024-(soft?.032:0),a=am(1/q);return Math.round(a/5)*5||(a>0?100:-100)};
+ return ['draftkings','fanduel','betmgm','williamhill_us','espnbet','bovada'].map(k=>({key:k,title:BOOKS[k],markets:P.map(x=>x[1]).filter((m,i,a)=>a.indexOf(m)===i).map(m=>({key:m,
+  outcomes:pl.filter(p=>p.m===m).flatMap(p=>[{name:'Over',description:p.d,point:p.pt,price:px(r()<.08)},{name:'Under',description:p.d,point:p.pt,price:px(r()<.08)}])}))}));
+}
+
+function analyze(ev){
+ const per={};
+ for(const b of [...(ev.bookmakers||[]),...(ev.propBooks||[])])for(const m of b.markets||[]){
+  if(!m.outcomes?.length)continue;
+  const grp={};m.outcomes.forEach(o=>{const gk=(o.description||'')+'|'+(m.key==='spreads'?Math.abs(o.point):(o.point??''));(grp[gk]??=[]).push(o)});
+  for(const os of Object.values(grp)){
+   if(os.length<2)continue;
+   const imp=os.map(o=>1/dec(o.price)),sum=imp.reduce((a,c)=>a+c,0);
+   os.forEach((o,i)=>{const d=o.description||'',k=m.key+'|'+o.name+'|'+d+'|'+(o.point??'');
+    const x=per[k]??={k,m:m.key,name:o.name,desc:d,point:o.point,fair:[],prices:{}};x.fair.push(imp[i]/sum);x.prices[b.key]=o.price});
+  }
+ }
+ ev.per=per;ev.lines={};
+ for(const o of Object.values(per)){
+  o.n=o.fair.length;o.p=o.fair.reduce((a,c)=>a+c,0)/o.n;
+  let bk=null;for(const [b,p] of Object.entries(o.prices))if(!bk||dec(p)>dec(o.prices[bk]))bk=b;
+  o.best=bk;o.ev=o.n>=3?o.p*dec(o.prices[bk])-1:null;
+  const g=o.m+'|'+o.name+(o.desc?'|'+o.desc:'');if(!ev.lines[g]||o.n>ev.lines[g].n)ev.lines[g]=o;
+ }
+}
+
+const dk=d=>{const x=new Date(d);return x.getFullYear()*1e4+(x.getMonth()+1)*100+x.getDate()};
+function shown(){
+ const now=new Date(),td=dk(now),tm=new Date(now);tm.setDate(tm.getDate()+1);
+ return st.events.filter(e=>{const t=new Date(e.commence_time);
+  if(st.day==='today'&&dk(t)!==td)return false;if(st.day==='tomorrow'&&dk(t)!==dk(tm))return false;
+  if(st.day==='week'&&t-now>7*864e5)return false;
+  if(st.onlyEV&&!Object.values(e.lines).some(o=>o.ev>0))return false;return true})
+ .sort((a,b)=>new Date(a.commence_time)-new Date(b.commence_time));
+}
+const fmtPt=(o)=>isProp(o.m)?(o.name==='Over'?'O ':'U ')+o.point:o.m==='spreads'?(o.point>0?'+':'')+o.point:o.m==='totals'?(o.name==='Over'?'O ':'U ')+o.point:'ML';
+const when=d=>{const t=new Date(d);return t<new Date()?'In progress':t.toLocaleString([], {weekday:'short',hour:'numeric',minute:'2-digit'})};
+
+function cell(ev,o){
+ if(!o)return '<div class="cell na"><span class="pr">–</span></div>';
+ const sel=st.legs.some(l=>l.eid===ev.id&&l.k===o.k),pos=o.ev>0.005;
+ return `<button type="button" class="cell${pos?' pos':''}${sel?' sel':''}" data-e="${esc(ev.id)}" data-k="${esc(o.k)}" aria-pressed="${sel}" title="Best at ${esc(bookName(o.best,ev))}">
+  <span class="pt">${esc(fmtPt(o))}</span><span class="pr">${fa(o.prices[o.best])}</span><span class="ed">${o.ev==null?'few books':pct(o.ev)}</span></button>`;
+}
+function renderBoard(){
+ const list=shown(),B=$('#board');B.classList.toggle('dim',st.onlyEV);
+ if(!list.length){B.innerHTML=`<div class="empty">${st.events.length?'No games match these filters.':'No games on the board for this sport right now.'}</div>`;return}
+ B.innerHTML=list.map(ev=>{const L=ev.lines,a=ev.away_team,h=ev.home_team,nb=(ev.bookmakers||[]).length;
+  return `<article class="game"><div class="gh"><span class="${new Date(ev.commence_time)<new Date()?'live':''}">${esc(when(ev.commence_time))}</span><span>${nb} book${nb===1?'':'s'}</span></div>
+  <div class="grid"><span></span><span class="colh">Spread</span><span class="colh">Total</span><span class="colh">Money</span>
+  <span class="team">${esc(a)}</span>${cell(ev,L['spreads|'+a])}${cell(ev,L['totals|Over'])}${cell(ev,L['h2h|'+a])}
+  <span class="team">${esc(h)}</span>${cell(ev,L['spreads|'+h])}${cell(ev,L['totals|Under'])}${cell(ev,L['h2h|'+h])}</div>
+  ${PROPS[st.sport]?`<div class="props"><button type="button" class="pbtn" data-props="${esc(ev.id)}">${ev.propsLoading?'Loading props…':ev.propsOpen?'Hide player props':'Player props'+(st.live&&!ev.propBooks?` (about ${PROPS[st.sport].length} credits)`:'')}</button>${ev.propsOpen?propsHTML(ev):''}</div>`:''}</article>`}).join('');
+}
+function propsHTML(ev){
+ if(ev.propsErr)return `<p class="perr">${esc(ev.propsErr)}</p>`;
+ const rows={};for(const o of Object.values(ev.lines))if(isProp(o.m)){const x=rows[o.desc+'|'+o.m]??={desc:o.desc,m:o.m};x[o.name]=o}
+ const list=Object.values(rows).sort((a,b)=>a.desc.localeCompare(b.desc)||a.m.localeCompare(b.m));
+ if(!list.length)return '<p class="perr">No player props posted for this game yet.</p>';
+ return `<div class="pgrid"><span></span><span class="colh">Over</span><span class="colh">Under</span>${list.map(x=>`<span class="pname">${esc(x.desc)}<small>${esc(PL[x.m]||x.m)}</small></span>${cell(ev,x.Over)}${cell(ev,x.Under)}`).join('')}</div>`;
+}
+async function toggleProps(id){
+ const ev=st.events.find(x=>x.id===id);if(!ev||ev.propsLoading)return;
+ if(ev.propsOpen){ev.propsOpen=false;renderBoard();return}
+ if(!ev.propBooks){
+  ev.propsLoading=true;ev.propsErr='';renderBoard();
+  try{
+   if(st.live){
+    const r=await fetch(`https://api.the-odds-api.com/v4/sports/${encodeURIComponent(st.sport)}/events/${encodeURIComponent(id)}/odds?regions=us&markets=${PROPS[st.sport].join(',')}&oddsFormat=american&apiKey=${encodeURIComponent(st.key)}`);
+    if(!r.ok)throw new Error(r.status===401?'That key was rejected.':r.status===429?'Out of credits or rate-limited for now.':'Props request failed ('+r.status+').');
+    const d=await r.json(),left=r.headers.get('x-requests-remaining');ev.propBooks=d.bookmakers||[];
+    if(left)$('#src').textContent='Live odds · '+left+' credits left';
+   }else ev.propBooks=sampleProps(ev);
+   analyze(ev);
+  }catch(x){ev.propsErr=x instanceof TypeError?"Couldn't reach The Odds API from here. Props load once the site is hosted on its own address.":x.message}
+  ev.propsLoading=false;
+ }
+ ev.propsOpen=true;render();
+}
+
+function legLabel(o){return isProp(o.m)?`${o.desc} ${o.name} ${o.point} ${PL[o.m]||o.m}`:o.m==='totals'?o.name+' '+o.point:o.name+(o.m==='spreads'?' '+(o.point>0?'+':'')+o.point:' ML')}
+function legsFull(){return st.legs.map(l=>{const ev=st.events.find(e=>e.id===l.eid);return ev&&ev.per[l.k]?{...l,ev,o:ev.per[l.k]}:null}).filter(Boolean)}
+function bookOdds(legs,b){let d=1;for(const l of legs){const p=l.o.prices[b];if(p==null)return null;d*=dec(p)}return d}
+function allBooks(legs){const s=new Set();legs.forEach(l=>Object.keys(l.o.prices).forEach(b=>s.add(b)));return[...s]}
+function pick(legs){
+ if(st.book!=='auto')return st.book;let best=null,bd=0;
+ for(const b of allBooks(legs)){const d=bookOdds(legs,b);if(d&&d>bd){bd=d;best=b}}return best;
+}
+
+function renderTicket(){
+ const legs=legsFull(),T=$('#ticket');
+ if(!legs.length){
+  T.innerHTML=`<div class="tk-row"><h2>BET SLIP</h2><span>${st.live?'LIVE':'SAMPLE'}</span></div><hr class="rule">
+  <p>No legs yet. Tap any price on the board, or let it build one from the best edges.</p>${autoHTML()}
+  <p class="fine">Green prices beat the no-vig market average across books.</p>`;
+  $('#barTxt').textContent='Slip empty';return;
+ }
+ const b=pick(legs),d=b?bookOdds(legs,b):null,fair=legs.reduce((a,l)=>a*l.o.p,1);
+ const ev=d?fair*d-1:null,stake=st.stake;
+ const opts=allBooks(legs).map(k=>{const x=bookOdds(legs,k);return{k,x}}).sort((p,q)=>(q.x||0)-(p.x||0));
+ T.innerHTML=`<div class="tk-row"><h2>BET SLIP</h2><span>${legs.length} LEG${legs.length>1?'S':''}</span></div><hr class="rule">
+ ${legs.map(l=>{const p=b?l.o.prices[b]:null,le=p!=null?l.o.p*dec(p)-1:null;
+  return `<div class="leg"><span><b>${esc(legLabel(l.o))}</b></span>
+  <span class="${p==null?'miss':''}">${p==null?'n/a':fa(p)}</span><button type="button" class="x" data-rm="${esc(l.eid)}" aria-label="Remove leg">×</button>
+  <small>${esc(l.ev.away_team)} @ ${esc(l.ev.home_team)} · fair ${(l.o.p*100).toFixed(1)}%${le!=null?' · edge '+pct(le):''}</small></div>`}).join('')}
+ <div class="tk-ctl"><label class="f">Book<select id="book"><option value="auto"${st.book==='auto'?' selected':''}>Best payout${b&&st.book==='auto'?' ('+esc(bookName(b))+')':''}</option>
+  ${opts.map(o=>`<option value="${esc(o.k)}"${st.book===o.k?' selected':''}>${esc(bookName(o.k))} ${o.x?fa(am(o.x)):'(missing legs)'}</option>`).join('')}</select></label>
+  <label class="f">Stake $<input id="stake" type="number" min="1" step="1" inputmode="decimal" value="${stake}"></label></div>
+ <hr class="rule">
+ ${d?`<div class="tk-row"><span>Parlay odds at ${esc(bookName(b))}</span></div><div class="big">${fa(am(d))}</div>
+ <div class="stats"><div><span>Pays (incl. stake)</span><strong>$${(stake*d).toFixed(2)}</strong></div>
+ <div><span>Fair odds</span><strong>${fa(am(1/fair))}</strong></div>
+ <div><span>Fair win chance</span><strong>${(fair*100).toFixed(1)}%</strong></div>
+ <div><span>Expected value</span><strong class="${ev>0?'good':'bad'}">${pct(ev)} · ${ev>=0?'+':'−'}$${Math.abs(ev*stake).toFixed(2)}</strong></div></div>`
+ :`<p class="bad">${esc(bookName(st.book))} doesn't offer every leg. Pick another book.</p>`}
+ ${autoHTML()}
+ <p class="fine">Fair chance assumes legs are independent, so it allows one leg per game. Edges are math against the market average, not guarantees. Parlays only pay when every leg is placed at one book.</p>`;
+ $('#barTxt').textContent=d?`${legs.length} leg${legs.length>1?'s':''} · ${fa(am(d))} · EV ${pct(ev)}`:`${legs.length} legs`;
+}
+function autoHTML(){return `<div class="auto"><label class="f">Legs<select id="nlegs">${[2,3,4,5].map(n=>`<option${n===(st.n||3)?' selected':''}>${n}</option>`).join('')}</select></label>
+ <button type="button" id="autoBtn">Auto-build</button><button type="button" class="ghost" id="clr">Clear</button></div><p class="fine" id="autoMsg">${esc(st.autoMsg||'')}</p>`}
+
+function autoBuild(){
+ const n=st.n||3,list=shown();let best=null;
+ const books=new Set();list.forEach(e=>(e.bookmakers||[]).forEach(b=>books.add(b.key)));
+ for(const b of books){
+  const per=list.map(e=>{let top=null;for(const o of Object.values(e.lines)){if(o.n<3||o.prices[b]==null)continue;
+   const x=o.p*dec(o.prices[b])-1;if(!top||x>top.x)top={e,o,x}}return top}).filter(t=>t&&t.x>0).sort((p,q)=>q.x-p.x).slice(0,n);
+  if(per.length<n)continue;
+  const fair=per.reduce((a,t)=>a*t.o.p,1),d=per.reduce((a,t)=>a*dec(t.o.prices[b]),1),ev=fair*d-1;
+  if(!best||ev>best.ev)best={b,per,ev};
+ }
+ if(!best){st.autoMsg=`Couldn't find ${n} games with an edge at the same book. Try fewer legs or more games.`;renderTicket();return}
+ st.legs=best.per.map(t=>({eid:t.e.id,k:t.o.k}));st.book=best.b;st.autoMsg=`Built from the ${n} best edges at ${bookName(best.b)}.`;render();
+}
+
+function render(){renderBoard();renderTicket()}
+function setEvents(data,live){st.events=data;data.forEach(analyze);st.live=live;
+ st.legs=st.legs.filter(l=>data.some(e=>e.id===l.eid));render()}
+
+document.addEventListener('click',e=>{
+ const c=e.target.closest('.cell[data-k]');
+ const pb=e.target.closest('[data-props]');if(pb){toggleProps(pb.dataset.props);return}
+ if(c){const eid=c.dataset.e,k=c.dataset.k,had=st.legs.some(l=>l.eid===eid&&l.k===k);
+  st.legs=st.legs.filter(l=>l.eid!==eid);if(!had)st.legs.push({eid,k});st.autoMsg='';render();return}
+ const rm=e.target.closest('[data-rm]');if(rm){st.legs=st.legs.filter(l=>l.eid!==rm.dataset.rm);render();return}
+ if(e.target.id==='autoBtn')autoBuild();
+ if(e.target.id==='clr'){st.legs=[];st.book='auto';st.autoMsg='';render()}
+ if(e.target.id==='barBtn')$('#slipcol').scrollIntoView({behavior:'smooth'});
+});
+document.addEventListener('change',e=>{
+ const id=e.target.id;
+ if(id==='book'){st.book=e.target.value;renderTicket()}
+ if(id==='nlegs')st.n=+e.target.value;
+ if(id==='stake'){st.stake=Math.max(1,+e.target.value||10);try{localStorage.setItem('mp_stake',st.stake)}catch(x){}renderTicket()}
+ if(id==='day'){st.day=e.target.value;renderBoard()}
+ if(id==='onlyEV'){st.onlyEV=e.target.checked;renderBoard()}
+ if(id==='sport'&&st.live)$('#liveForm').requestSubmit();
+});
+$('#liveForm').addEventListener('submit',async e=>{
+ e.preventDefault();const key=$('#key').value.trim(),m=$('#msg');m.className='note';
+ if(!key){m.textContent='Paste your Odds API key first.';m.className='note err';return}
+ try{localStorage.setItem('mp_key',key)}catch(x){}
+ m.textContent='Loading live odds…';
+ try{
+  const r=await fetch(`https://api.the-odds-api.com/v4/sports/${encodeURIComponent($('#sport').value)}/odds/?regions=us&markets=h2h,spreads,totals&oddsFormat=american&apiKey=${encodeURIComponent(key)}`);
+  if(!r.ok){m.className='note err';m.textContent=r.status===401?'That key was rejected. Check it on The Odds API dashboard.':r.status===429?'Out of credits or rate-limited for now.':'The Odds API returned an error ('+r.status+').';return}
+  const data=await r.json(),left=r.headers.get('x-requests-remaining');
+  st.key=key;st.sport=$('#sport').value;st.legs=[];setEvents(Array.isArray(data)?data:[],true);
+  $('#src').textContent='Live odds'+(left?` · ${left} credits left`:'');$('#src').className='pill live';
+  m.textContent=`Loaded ${data.length} game${data.length===1?'':'s'} from ${new Set(data.flatMap(e=>(e.bookmakers||[]).map(b=>b.key))).size} books at ${new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}.`;
+ }catch(x){m.className='note err';m.textContent="Couldn't reach The Odds API from here. Live odds work once the site is hosted on its own address, like GitHub Pages or Vercel."}
+});
+$('#barBtn').hidden=false;
+setEvents(sample(),false);
+}
+</script>
 </body>
 </html>
